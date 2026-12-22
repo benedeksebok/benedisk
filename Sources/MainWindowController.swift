@@ -500,14 +500,14 @@ final class MainWindowController: NSWindowController {
             alert.informativeText = "New: \(describe(source))\nExisting: \(describe(target))\n\nReplacing cannot be undone."
             choices.insert(("Replace", .replace), at: 0)
         case .folder:
-            alert.informativeText = "Merging keeps the files already in the destination folder; you will be asked about each file with the same name."
-            choices.insert(("Merge", .replace), at: 0)
+            alert.informativeText = "Replacing deletes the existing folder and everything in it; this cannot be undone.\n\nMerging keeps the files already in the destination folder; you will be asked about each file with the same name."
+            choices.insert(contentsOf: [("Replace", .replace), ("Merge", .merge)], at: 0)
         case .mismatch:
             alert.informativeText = "One is a file and the other is a folder, so it cannot be replaced."
         }
         for (title, _) in choices { alert.addButton(withTitle: title) }
         alert.buttons.last?.keyEquivalent = "\u{1b}"
-        if kind == .file {  // an accidental Enter must not replace
+        if kind != .mismatch {  // an accidental Enter must not replace
             alert.buttons[0].keyEquivalent = ""
             alert.buttons[0].hasDestructiveAction = true
             alert.buttons[1].keyEquivalent = "\r"

@@ -21,7 +21,8 @@ func leftovers(_ url: URL) -> Bool {
 }
 func run(_ kind: FileOperation.Kind, _ src: [URL], _ dst: URL, _ choice: ConflictChoice = .skip) -> FileOperation {
     let op = FileOperation(kind)
-    op.resolve = { _, _, _ in (choice, false) }
+    // Merge is offered only for folders; the files inside are then replaced.
+    op.resolve = { _, _, kind in (choice == .merge && kind != .folder ? .replace : choice, false) }
     op.run(src, into: dst)
     return op
 }
@@ -54,8 +55,25 @@ func suite(_ label: String, _ targetRoot: URL) {
     check(read(b.appendingPathComponent("árvíztűrő.txt")) == "új", "replace")
 
     write("csak a célban", b.appendingPathComponent("mappa/cel.txt")); write("y2", dir.appendingPathComponent("y.txt"))
-    _ = run(.copy, [dir], b, .replace)
+    _ = run(.copy, [dir], b, .merge)
     check(read(b.appendingPathComponent("mappa/cel.txt")) == "csak a célban" && read(b.appendingPathComponent("mappa/y.txt")) == "y2", "merging folders deletes nothing")
+
+    let old = b.appendingPathComponent("csere"), new = a.appendingPathComponent("csere")
+    write("régi", old.appendingPathComponent("regi.txt")); write("közös régi", old.appendingPathComponent("kozos.txt"))
+    write("közös új", new.appendingPathComponent("kozos.txt")); write("új", new.appendingPathComponent("al/uj.txt"))
+    op = run(.copy, [new], b, .replace)
+    check(op.failures.isEmpty && !fm.fileExists(atPath: old.appendingPathComponent("regi.txt").path)
+          && read(old.appendingPathComponent("kozos.txt")) == "közös új" && read(old.appendingPathComponent("al/uj.txt")) == "új", "replace a folder")
+    check(read(new.appendingPathComponent("kozos.txt")) == "közös új", "replacing a folder by copy keeps the source")
+    write("megint régi", old.appendingPathComponent("regi.txt"))
+    op = run(.move, [new], b, .replace)
+    check(op.failures.isEmpty && !fm.fileExists(atPath: new.path) && !fm.fileExists(atPath: old.appendingPathComponent("regi.txt").path)
+          && read(old.appendingPathComponent("al/uj.txt")) == "új", "move a folder with replace")
+
+    let outer = a.appendingPathComponent("kulso"), inner = outer.appendingPathComponent("kulso")
+    write("bent", inner.appendingPathComponent("f.txt"))
+    op = run(.move, [inner], a, .replace)
+    check(op.failures.count == 1 && read(inner.appendingPathComponent("f.txt")) == "bent", "a folder is not replaced by an item inside it")
 
     let clash = b.appendingPathComponent("vegyes"); try! fm.createDirectory(at: clash, withIntermediateDirectories: true)
     let clashFile = a.appendingPathComponent("vegyes"); write("f", clashFile)
@@ -72,7 +90,7 @@ func suite(_ label: String, _ targetRoot: URL) {
     check(read(file) == "új", "skipped move: source is kept")
     op = run(.move, [file], b, .replace)
     check(read(b.appendingPathComponent("árvíztűrő.txt")) == "új" && !fm.fileExists(atPath: file.path), "move with replace")
-    op = run(.move, [dir], b, .replace)
+    op = run(.move, [dir], b, .merge)
     check(op.failures.isEmpty && !fm.fileExists(atPath: dir.path), "move a folder with merge")
 
     let big = a.appendingPathComponent("nagy.bin")

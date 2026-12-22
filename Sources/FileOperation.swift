@@ -3,11 +3,11 @@ import Foundation
 
 enum ConflictKind {
     case file      // a file (or package) with the same name: can be replaced
-    case folder    // both are folders: can be merged
+    case folder    // both are folders: can be replaced or merged
     case mismatch  // a file and a folder with the same name: can only be renamed or skipped
 }
 
-enum ConflictChoice { case replace, keepBoth, skip, cancel }
+enum ConflictChoice { case replace, merge, keepBoth, skip, cancel }
 
 struct OperationError: LocalizedError {
     let message: String
@@ -88,12 +88,14 @@ final class FileOperation {
                 case .cancel: throw Cancelled()
                 case .skip: return
                 case .keepBoth: target = Self.uniqueURL(target)
-                case .replace:
-                    switch conflict {
-                    case .mismatch: return
-                    case .folder: return try merge(source, into: target)
-                    case .file: replace = true
+                case .merge where conflict == .folder:
+                    return try merge(source, into: target)
+                case .replace, .merge:
+                    if conflict == .mismatch { return }
+                    if Self.isInside(source, folder: dst) {
+                        throw OperationError("“\(target.lastPathComponent)” cannot be replaced, because it contains the item being copied or moved.")
                     }
+                    replace = true
                 }
             }
         }

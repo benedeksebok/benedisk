@@ -7,5 +7,8 @@ Build (output: dist/BeneDisk.dmg; the app itself is assembled in build/BeneDisk.
 Build and also install the app to the Applications folder:
 ./build_app.sh --install
 
+Open installed app from the command line:
+open -a BeneDisk
+
 The disk image window (background picture, icon positions) is arranged by Finder during the build.
 The first time, macOS asks whether the terminal may control Finder: allow it.
