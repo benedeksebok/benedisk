@@ -16,6 +16,7 @@ A simple dual-pane file manager for macOS with a dark theme by default.
 - **Tabs** in both panels, up to 6 per panel. The app remembers them after a restart.
 - **File search** including subfolders, with a result list that narrows as you type. Accents and case are ignored. With several words, each must appear in the name; `*` and `?` are wildcards, for example `*.pdf`.
 - **Batch rename** with find and replace and numbering, with a live preview. In the name pattern `[N]` is the original name and `[C]` is the counter.
+- **Open With** (right-click menu and File menu): opens the selected files in an app of your choice, the default app first, or any app via **Other…**. Tick **Set as default** at the bottom of the submenu before choosing an app to make it the default for that file type, so Enter and double-click open the file with it from then on.
 - **ZIP** compression and extraction from the right-click menu. It never overwrites an existing file; it cannot extract password-protected archives.
 - **Save state** (View menu, ⌘S): records the window position and size, the panel ratio, the open tabs and folders, the sorting, and the hidden files and sidebar settings. At launch the last saved state is always restored. Until you save, the app continues where you left off.
 - **Themes and colors** (View › Colors): Dark, Light and Norton Commander themes, and every one of the app's own colors can be changed individually. Changes show immediately, each theme keeps its own changes, and the original colors can be restored at any time.

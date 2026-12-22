@@ -54,6 +54,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let file = submenu("File")
         add(file, "New Tab", #selector(C.newTab), "t", target: c)
         add(file, "Open", #selector(C.openFiles), "o", target: c)
+        file.addItem(c.makeOpenWithItem())
         add(file, "Quick Look", #selector(C.toggleQuickLook), fkey(3), [], target: c)
         add(file, "Edit", #selector(C.editFile), fkey(4), [], target: c)
         file.addItem(.separator())

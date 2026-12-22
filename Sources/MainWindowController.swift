@@ -19,6 +19,7 @@ final class MainWindowController: NSWindowController {
     private var quickLookItems: [URL] = []
     private weak var notice: NSView?
     private lazy var colorsWindow = ColorsWindow()
+    private let openWith = OpenWithMenu()
     private lazy var favoritesWindow = FavoritesWindow()
     private var batchSheet: BatchRenameSheet?
     private lazy var searchWindow = SearchWindowController { [weak self] in self?.reveal($0) }
@@ -61,6 +62,8 @@ final class MainWindowController: NSWindowController {
         setHidden(d.bool(forKey: "showHidden"))
         restoreDividers()
         sidebar.isHidden = d.bool(forKey: "hidePreview")
+        openWith.files = { [weak self] in self?.active.selectedItems.filter { !$0.isDirectory }.map(\.url) ?? [] }
+        openWith.onError = { [weak self] in self?.showError($0, $1) }
         let menu = makeContextMenu()
         left.table.menu = menu
         right.table.menu = menu
@@ -164,8 +167,20 @@ final class MainWindowController: NSWindowController {
             if let e { menu.addItem(withTitle: e.0, action: e.1, keyEquivalent: "").target = self }
             else { menu.addItem(.separator()) }
         }
+        menu.insertItem(makeOpenWithItem(), at: menu.indexOfItem(withTitle: "Open") + 1)
         return menu
     }
+
+    /// The "Open With" submenu item, for the context menu and the File menu; each gets its own submenu.
+    func makeOpenWithItem() -> NSMenuItem {
+        let item = NSMenuItem(title: "Open With", action: #selector(openWithMenu), keyEquivalent: "")
+        item.target = self
+        item.submenu = NSMenu(title: "Open With")
+        item.submenu!.delegate = openWith
+        return item
+    }
+    /// Only so that menu validation can disable the "Open With" item; the submenu does the work.
+    @objc func openWithMenu() {}
 
     // MARK: - Saving state
 
@@ -707,7 +722,7 @@ final class MainWindowController: NSWindowController {
         }
     }
 
-    private func showError(_ title: String, _ text: String) {
+    func showError(_ title: String, _ text: String) {
         guard let window else { return }
         let alert = NSAlert()
         alert.alertStyle = .warning
@@ -812,6 +827,7 @@ extension MainWindowController: NSMenuItemValidation, NSToolbarItemValidation {
         case #selector(newTab): return active.canAddTab
         case #selector(openInNewTab): return active.canAddTab && active.selectedItems.count == 1 && active.selectedItems[0].isDirectory
         case #selector(nextTab), #selector(previousTab): return active.tabCount > 1
+        case #selector(openWithMenu): return !active.selectedItems.isEmpty && !active.selectedItems.contains(where: \.isDirectory)
         case #selector(editFile): return active.selectedItems.first.map { !$0.isDirectory } ?? false
         default: return true
         }
