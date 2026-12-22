@@ -111,6 +111,8 @@ final class MainWindowController: NSWindowController {
         ]
         let bar = NSStackView(views: buttons.map { title, action in
             let b = NSButton(title: title, target: self, action: action)
+            let key = title.prefix(2)  // "F5" → also ⌘5
+            b.toolTip = "\(title.dropFirst(3)) (\(key) or ⌘\(key.dropFirst()))"
             b.bezelStyle = .rounded
             b.bezelColor = Theme.button
             b.refusesFirstResponder = true

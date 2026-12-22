@@ -30,12 +30,12 @@ A simple dual-pane file manager for macOS with a dark theme by default.
 | Enter / double-click | open |
 | Backspace or ⌘↑ | enclosing folder |
 | ← / → (or Home / End) | jump to the top / bottom of the list |
-| Space or F3 | Quick Look |
-| F4 | edit |
-| F5 / F6 | copy / move to the other panel |
-| ⇧F6 | rename; with several items selected, batch rename (also ⌃⌘R) |
-| F7 | new folder |
-| F8 | move to Trash; on a volume without a Trash, permanent delete after confirmation |
+| Space, F3 or ⌘3 | Quick Look |
+| F4 or ⌘4 | edit |
+| F5 / F6 (⌘5 / ⌘6) | copy / move to the other panel |
+| ⇧F6 or ⇧⌘6 | rename; with several items selected, batch rename (also ⌃⌘R) |
+| F7 or ⌘7 | new folder |
+| F8 or ⌘8 | move to Trash; on a volume without a Trash, permanent delete after confirmation |
 | ⌘X / ⌘C / ⌘V | cut, copy and paste files (also in the right-click menu). Copy works with Finder too; cut moves files only within the app |
 | ⇧↑↓, ⌘ + click, ⌘A | select several items |
 | ⌘F | find files; on a result, Enter jumps to the file in the panel, Space opens Quick Look |
@@ -45,7 +45,7 @@ A simple dual-pane file manager for macOS with a dark theme by default.
 | ⌘D | add the folder to favorites or remove it |
 | ⌥⌘T | open Terminal in the active panel's folder (also with the icon next to the magnifying glass) |
 | ⌘S | save state |
-| F2 or ⌘? | help with keyboard shortcuts |
+| F2, ⌘2 or ⌘? | help with keyboard shortcuts |
 | ⇧⌘. | hidden files |
 | ⇧⌘P | preview sidebar on/off |
 | ⇧⌘G | go to folder |
@@ -53,7 +53,7 @@ A simple dual-pane file manager for macOS with a dark theme by default.
 | ⌘U | swap the left and right panels, tabs included |
 | ⌘[ / ⌘] | back / forward |
 
-On a MacBook the F keys also need **fn**, unless you changed this in System Settings (or turn on View › Function Keys Without fn).
+On a MacBook the F keys also need **fn**. Instead, press ⌘ with the same number (⌘5 = F5), turn on View › Function Keys Without fn, or turn on standard function keys in System Settings (the **Keyboard Settings…** button in the Help window opens it).
 
 ## Building
 

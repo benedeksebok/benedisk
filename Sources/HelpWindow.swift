@@ -29,14 +29,14 @@ final class HelpWindow: NSWindow {
         ],
         [
             ("Files", [
-                ("Space  F3", "Quick Look"),
-                ("F4", "Edit"),
-                ("F5", "Copy to other panel"),
-                ("F6", "Move to other panel"),
-                ("⇧F6", "Rename"),
+                ("Space  F3  ⌘3", "Quick Look"),
+                ("F4  ⌘4", "Edit"),
+                ("F5  ⌘5", "Copy to other panel"),
+                ("F6  ⌘6", "Move to other panel"),
+                ("⇧F6  ⇧⌘6", "Rename"),
                 ("⌃⌘R", "Batch rename"),
-                ("F7", "New folder"),
-                ("F8", "Move to Trash"),
+                ("F7  ⌘7", "New folder"),
+                ("F8  ⌘8", "Move to Trash"),
                 ("⌘X  ⌘C  ⌘V", "Cut / copy / paste"),
                 ("⌥⌘C", "Copy path"),
                 ("⌥⌘R", "Show in Finder"),
@@ -48,7 +48,7 @@ final class HelpWindow: NSWindow {
                 ("⇧⌘.", "Hidden files"),
                 ("⌘R", "Refresh"),
                 ("⌘S", "Save state"),
-                ("F2  ⌘?", "Help"),
+                ("F2  ⌘2  ⌘?", "Help"),
             ]),
         ],
     ]
@@ -68,10 +68,17 @@ final class HelpWindow: NSWindow {
 
         let info = NSImageView(image: NSImage(systemSymbolName: "info.circle", accessibilityDescription: nil)!)
         info.contentTintColor = Theme.secondary
-        let notes = makeLabel("Dragging with the mouse copies; hold ⌘ to move. More actions, such as ZIP: right-click.\nOn a MacBook with default settings, the F keys also need fn.", size: 11)
+        let notes = makeLabel("Dragging with the mouse copies; hold ⌘ to move. More actions, such as ZIP: right-click.\nOn a MacBook the F keys also need fn: press ⌘ with the number instead (⌘5 = F5), or turn on View › Function Keys Without fn.", size: 11)
         notes.maximumNumberOfLines = 2
         notes.setContentCompressionResistancePriority(.required, for: .horizontal)
-        let noteRow = NSStackView(views: [info, notes])
+        // The system's own fn setting, for those who want standard function keys in every app.
+        let settings = NSButton(title: "Keyboard Settings…", target: self, action: #selector(openKeyboardSettings))
+        settings.bezelStyle = .rounded
+        settings.toolTip = "Keyboard Shortcuts… › Function Keys › “Use F1, F2, etc. keys as standard function keys”"
+        settings.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let spacer = NSView()
+        spacer.setContentHuggingPriority(.init(1), for: .horizontal)
+        let noteRow = NSStackView(views: [info, notes, spacer, settings])
         noteRow.spacing = 8
         let noteCard = RoundedView(Theme.background)
         noteCard.fill(noteRow, insets: NSEdgeInsets(top: 10, left: 12, bottom: 10, right: 12))
@@ -81,6 +88,7 @@ final class HelpWindow: NSWindow {
         stack.alignment = .leading
         stack.spacing = 16
         noteCard.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+        columns.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         let content = ColorView(Theme.bar)
         content.fill(stack, insets: NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20))
         contentView = content
@@ -116,7 +124,7 @@ final class HelpWindow: NSWindow {
             keys.translatesAutoresizingMaskIntoConstraints = false
             keyBox.addSubview(keys)
             NSLayoutConstraint.activate([
-                keyBox.widthAnchor.constraint(equalToConstant: 118),
+                keyBox.widthAnchor.constraint(equalToConstant: 128),
                 keys.leadingAnchor.constraint(equalTo: keyBox.leadingAnchor),
                 keys.trailingAnchor.constraint(lessThanOrEqualTo: keyBox.trailingAnchor),
                 keys.centerYAnchor.constraint(equalTo: keyBox.centerYAnchor),
@@ -151,6 +159,15 @@ final class HelpWindow: NSWindow {
         let l = makeLabel(text, size: size, weight: weight, color: color)
         l.setContentCompressionResistancePriority(.required, for: .horizontal)
         return l
+    }
+
+    /// System Settings › Keyboard, where the fn behavior is set (Keyboard Shortcuts… › Function Keys).
+    @objc private func openKeyboardSettings() {
+        let pane = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension")!
+        if !NSWorkspace.shared.open(pane),
+           let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.systempreferences") {
+            NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration())
+        }
     }
 
     override func keyDown(with event: NSEvent) {

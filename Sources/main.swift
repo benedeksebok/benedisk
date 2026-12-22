@@ -41,12 +41,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             item.keyEquivalentModifierMask = mods
             item.target = target
         }
+        /// An F-key command, plus a hidden twin with ⌘ and the same number (⌘5 = F5): on a MacBook the F keys
+        /// need fn by default.
+        func addF(_ menu: NSMenu, _ title: String, _ action: Selector, _ n: Int,
+                  _ mods: NSEvent.ModifierFlags = [], target: AnyObject? = nil) {
+            add(menu, title, action, fkey(n), mods, target: target)
+            add(menu, title, action, String(n), mods.union(.command), target: target)
+            menu.items.last?.isHidden = true
+            menu.items.last?.allowsKeyEquivalentWhenHidden = true
+        }
         typealias C = MainWindowController
         let c = controller!
 
         let app = submenu("BeneDisk")
         add(app, "About BeneDisk", #selector(NSApplication.orderFrontStandardAboutPanel(_:)))
-        add(app, "Help", #selector(showHelp), fkey(2), [], target: self)
+        addF(app, "Help", #selector(showHelp), 2, target: self)
         app.addItem(.separator())
         add(app, "Hide BeneDisk", #selector(NSApplication.hide(_:)), "h")
         add(app, "Quit BeneDisk", #selector(NSApplication.terminate(_:)), "q")
@@ -55,15 +64,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         add(file, "New Tab", #selector(C.newTab), "t", target: c)
         add(file, "Open", #selector(C.openFiles), "o", target: c)
         file.addItem(c.makeOpenWithItem())
-        add(file, "Quick Look", #selector(C.toggleQuickLook), fkey(3), [], target: c)
-        add(file, "Edit", #selector(C.editFile), fkey(4), [], target: c)
+        addF(file, "Quick Look", #selector(C.toggleQuickLook), 3, target: c)
+        addF(file, "Edit", #selector(C.editFile), 4, target: c)
         file.addItem(.separator())
-        add(file, "Copy to Other Panel…", #selector(C.copyFiles), fkey(5), [], target: c)
-        add(file, "Move to Other Panel…", #selector(C.moveFiles), fkey(6), [], target: c)
-        add(file, "Rename…", #selector(C.renameFile), fkey(6), .shift, target: c)
+        addF(file, "Copy to Other Panel…", #selector(C.copyFiles), 5, target: c)
+        addF(file, "Move to Other Panel…", #selector(C.moveFiles), 6, target: c)
+        addF(file, "Rename…", #selector(C.renameFile), 6, .shift, target: c)
         add(file, "Batch Rename…", #selector(C.batchRename), "r", [.command, .control], target: c)
-        add(file, "New Folder…", #selector(C.newFolder), fkey(7), [], target: c)
-        add(file, "Move to Trash…", #selector(C.deleteFiles), fkey(8), [], target: c)
+        addF(file, "New Folder…", #selector(C.newFolder), 7, target: c)
+        addF(file, "Move to Trash…", #selector(C.deleteFiles), 8, target: c)
         file.addItem(.separator())
         add(file, "Compress to ZIP", #selector(C.compress), target: c)
         add(file, "Extract Here", #selector(C.extractHere), target: c)
