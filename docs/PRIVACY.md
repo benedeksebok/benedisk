@@ -1,6 +1,5 @@
 # BeneDisk Privacy Policy
 
-Last updated: 22 December 2026
 
 BeneDisk is a dual-pane file manager for macOS. This policy covers both the Mac App Store edition and the
 edition downloaded from GitHub.

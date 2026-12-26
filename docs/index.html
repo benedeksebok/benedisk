@@ -2,11 +2,137 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BeneDisk</title>
-<meta http-equiv="refresh" content="0; url=privacy.html">
-<link rel="canonical" href="privacy.html">
+<meta name="description" content="BeneDisk is a dual-pane file manager for macOS, with function keys, tabs, file previews, search and batch rename.">
+<meta name="theme-color" content="#1c4c9f">
+<meta property="og:title" content="BeneDisk">
+<meta property="og:description" content="A dual-pane file manager for macOS.">
+<meta property="og:image" content="https://benedeksebok.github.io/benedisk/images/share.jpg">
+<link rel="icon" href="images/icon.png">
+<link rel="stylesheet" href="style.css">
 </head>
-<body>
-<p><a href="privacy.html">BeneDisk Privacy Policy</a></p>
+<body id="top">
+<header class="bar"><div class="dots">
+  <nav aria-label="Page">
+    <a class="logo" href="#top"><img src="images/icon.png" alt="" width="40" height="40">BeneDisk</a>
+    <a href="#copy">Copying</a><a href="#keys">Keys</a><a href="#find">Search</a><a href="#more">Features</a><a href="#shortcuts">Shortcuts</a><a href="#download">Download</a>
+  </nav>
+</div></header>
+
+<div class="band dots top">
+  <div class="intro">
+    <div>
+      <h1>BeneDisk</h1>
+      <p>A file manager for Mac with two folders side by side. It pairs the comfort of Finder with the function keys of the classic commanders.</p>
+    </div>
+    <p class="get"><a class="btn" href="https://github.com/benedeksebok/benedisk/releases/download/v1.9/BeneDisk.dmg">Download for Mac</a></p>
+  </div>
+</div>
+
+<main>
+<section class="themes dots" aria-label="The BeneDisk window in three themes">
+  <input type="radio" name="theme" id="dark" checked>
+  <input type="radio" name="theme" id="light">
+  <input type="radio" name="theme" id="norton">
+  <div class="dock">
+    <div class="tabs"><label for="dark">Dark</label><label for="light">Light</label><label for="norton">Norton</label></div>
+    <div class="notes"><p class="dark">The default theme, easy on the eyes.</p><p class="light">For bright rooms and daytime work.</p><p class="norton">Blue panels, as in Norton Commander.</p></div>
+  </div>
+  <div class="stage">
+    <img class="dark" src="images/dark.webp" alt="BeneDisk in the dark theme: a photo folder on the left, a backup drive on the right, and a preview of the selected photo" width="2640" height="1560" fetchpriority="high">
+    <img class="light" src="images/light.webp" alt="The same window in the light theme" width="2640" height="1560">
+    <img class="norton" src="images/norton.webp" alt="The same window in the Norton Commander theme, with cyan text on blue" width="2640" height="1560">
+  </div>
+</section>
+
+<section class="band" id="copy">
+  <div class="two">
+    <h2>Start a long copy, then carry on working</h2>
+    <p>F5 copies the selected files to the folder in the other panel. Press Background and the progress moves to the bottom of the window, so you can keep browsing or start another copy. If a name is already taken, BeneDisk asks before it replaces anything.</p>
+  </div>
+  <a class="shot" href="images/copy.webp"><img src="images/copy.webp" alt="Two large videos being copied in the background, with a progress bar at the bottom, while a photo is open in the preview" width="2640" height="1560" loading="lazy"></a>
+</section>
+
+<section class="band dots" id="keys">
+  <h2>Six keys for everyday work</h2>
+  <p class="lead">They are also buttons along the bottom of the window. On a MacBook, press ⌘ with the same number and you don’t need fn: ⌘5 is F5.</p>
+  <ul class="fkeys">
+    <li><kbd>F3</kbd><h3>View</h3><p>Opens Quick Look. The space bar does the same.</p></li>
+    <li><kbd>F4</kbd><h3>Edit</h3><p>Opens text files in your text editor, and other files in their own app.</p></li>
+    <li><kbd>F5</kbd><h3>Copy</h3><p>Copies the selection to the other panel.</p></li>
+    <li><kbd>F6</kbd><h3>Move</h3><p>Moves the selection to the other panel. With ⇧ it renames.</p></li>
+    <li><kbd>F7</kbd><h3>New folder</h3><p>Creates a folder in the active panel.</p></li>
+    <li><kbd>F8</kbd><h3>Delete</h3><p>Moves the selection to the Trash after you confirm.</p></li>
+  </ul>
+</section>
+
+<section class="band" id="find">
+  <h2>Find files, and rename them all at once</h2>
+  <div class="panels">
+    <figure><a href="images/search.webp"><img src="images/search.webp" alt="Find Files window: eight results for “invoice 2026”, with their folders, sizes and dates" width="1760" height="940" loading="lazy"></a><figcaption><b>Search.</b> The list narrows as you type, subfolders included. Accents and case don’t matter, and wildcards such as *.pdf work. Enter shows the file in the panel.</figcaption></figure>
+    <figure><a href="images/rename.webp"><img src="images/rename.webp" alt="Batch rename: 14 camera files become Autumn trip 01, 02 and so on, with old and new names listed side by side" width="1280" height="1040" loading="lazy"></a><figcaption><b>Batch rename.</b> Find and replace, or number the files. You see every new name before anything changes.</figcaption></figure>
+  </div>
+</section>
+
+<section class="band dots" id="more">
+  <h2>The rest of the toolbox</h2>
+  <div class="more">
+    <dl>
+      <div><dt>Preview sidebar</dt><dd>The picture, size and dates of the selected file, plus photo dimensions, video length or PDF page count.</dd></div>
+      <div><dt>Tabs</dt><dd>Up to six in each panel, and they are still there after a restart.</dd></div>
+      <div><dt>ZIP</dt><dd>Compress and extract from the right-click menu. Existing files are never overwritten.</dd></div>
+      <div><dt>Open With</dt><dd>Pick any app for a file, and make it the default for that type if you like.</dd></div>
+      <div><dt>Locations</dt><dd>Drives, iCloud Drive, Dropbox, Google Drive and your favorite folders in one menu.</dd></div>
+      <div><dt>Drag and drop</dt><dd>Between the panels and Finder. It copies by default, and moves while you hold ⌘.</dd></div>
+      <div><dt>Save state</dt><dd>⌘S records the window, folders, tabs and sorting. BeneDisk opens that way from then on.</dd></div>
+      <div><dt>Colors</dt><dd>Start from a theme and change any of its twelve colors. Each theme remembers its own changes.</dd></div>
+    </dl>
+    <a class="colors" href="images/colors.webp"><img src="images/colors.webp" alt="Colors window: the theme menu and a color well for each part of the window" width="730" height="1248" loading="lazy"></a>
+  </div>
+</section>
+
+<section class="band" id="shortcuts">
+  <h2>Shortcuts</h2>
+  <div class="two">
+    <dl class="keys">
+      <div><dt><kbd>Tab</kbd></dt><dd>Other panel</dd></div>
+      <div><dt><kbd>Enter</kbd></dt><dd>Open</dd></div>
+      <div><dt><kbd>⌘↑</kbd></dt><dd>Enclosing folder</dd></div>
+      <div><dt><kbd>Space</kbd></dt><dd>Quick Look</dd></div>
+      <div><dt><kbd>⌘F</kbd></dt><dd>Find files</dd></div>
+      <div><dt><kbd>⌘K</kbd></dt><dd>Locations</dd></div>
+      <div><dt><kbd>⌘D</kbd></dt><dd>Add to favorites</dd></div>
+      <div><dt><kbd>⌘T</kbd></dt><dd>New tab</dd></div>
+      <div><dt><kbd>⌘=</kbd></dt><dd>Same folder in both</dd></div>
+      <div><dt><kbd>⌘U</kbd></dt><dd>Swap panels</dd></div>
+      <div><dt><kbd>⌥⌘T</kbd></dt><dd>Terminal here</dd></div>
+      <div><dt><kbd>⇧⌘.</kbd></dt><dd>Hidden files</dd></div>
+    </dl>
+    <div class="facts">
+      <p>Press ⌘? in the app for the full list.</p>
+      <p>Cut, copy and paste work on files with ⌘X, ⌘C and ⌘V. Files you copy in BeneDisk can be pasted in Finder, and the other way round.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band dots" id="download">
+  <h2>Download BeneDisk</h2>
+  <div class="two files">
+    <div><h3>Mac</h3><p>Version 1.9, for Apple silicon and macOS 13 or later. Open the file and drag BeneDisk to Applications.</p><a class="btn" href="https://github.com/benedeksebok/benedisk/releases/download/v1.9/BeneDisk.dmg">Download for Mac</a></div>
+    <div><h3>First start</h3><p>Your Mac may warn you the first time, because the app isn’t signed with a developer certificate. Allow it under System Settings, Privacy &amp; Security. macOS also asks before BeneDisk opens your Desktop, Documents and Downloads folders.</p></div>
+  </div>
+</section>
+</main>
+
+<footer class="band"><p>BeneDisk</p><p><a href="privacy.html">Privacy policy</a></p><p>© Benedek Sebők</p></footer>
+<a class="up" href="#top" aria-label="Back to top" title="Back to top"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></a>
+<script>
+{ // the header gets thinner on scroll; further down the "back to top" button appears
+  const bar = document.querySelector('.bar'), up = document.querySelector('.up');
+  const thin = () => { bar.classList.toggle('thin', scrollY > 24); up.classList.toggle('on', scrollY > innerHeight * .6); };
+  addEventListener('scroll', thin, { passive: true }); thin();
+}
+</script>
 </body>
 </html>
