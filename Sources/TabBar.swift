@@ -77,13 +77,14 @@ private final class TabView: ColorView {
     init(title: String, isSelected: Bool, isClosable: Bool) {
         self.isSelected = isSelected
         self.isClosable = isClosable
-        label = makeLabel(title, weight: isSelected ? .semibold : .regular, color: isSelected ? Theme.text : Theme.secondary)
+        label = makeLabel(title, weight: isSelected ? .semibold : .regular, color: isSelected ? Theme.selectedTabText : Theme.secondary)
         close = NSButton()
         super.init(isSelected ? Theme.selectedTabSurface : Theme.tabSurface)
         layer?.masksToBounds = true
         label.alignment = .center
         label.lineBreakMode = .byTruncatingTail
         TabBar.style(close, "xmark", "Close Tab (⌘W)", self, #selector(closeTab))
+        if isSelected { close.contentTintColor = Theme.selectedTabIcon }
         addSubview(label)
         addSubview(close)
         setAccessibilityElement(true)

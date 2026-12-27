@@ -177,7 +177,8 @@ final class MainWindowController: NSWindowController {
             } else {
                 if #available(macOS 26.0, *) { button.borderShape = .automatic }
                 button.bezelStyle = .rounded
-                button.bezelColor = Theme.button
+                // The plain color, not the dynamic one: a button does not redraw when it gets the same color object again.
+                button.bezelColor = Theme.current(.button)
             }
         }
     }

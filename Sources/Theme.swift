@@ -43,6 +43,9 @@ enum Theme {
 
         var isGlass: Bool { self == .glassLight || self == .glassDark }
 
+        /// The active tab is filled with the accent color, like the highlight bar of the classic commanders.
+        var hasAccentTab: Bool { self == .norton }
+
         /// Liquid Glass needs macOS 26; earlier systems do not offer it.
         static let available: [Preset] = {
             if #available(macOS 26.0, *) { return allCases }
@@ -72,7 +75,7 @@ enum Theme {
                 .accent: 0x2563D1FF, .selectedText: 0xFFFFFFFF, .inactiveSelection: 0x0000001A,
             ]
             case .norton: return [  // blue panels in a dark window frame
-                .background: 0x000080FF, .bar: 0x00105FFF, .header: 0x292927FF, .tab: 0x2A2D33FF, .button: 0x13226CFF, .separator: 0x00FFFF33,
+                .background: 0x000080FF, .bar: 0x00105FFF, .header: 0x292927FF, .tab: 0x13226CFF, .button: 0x13226CFF, .separator: 0x00FFFF33,
                 .text: 0x00FFFFFF, .secondary: 0x6CCBDBFF, .warning: 0xFF7A70FF,
                 .accent: 0x008299FF, .selectedText: 0x00FFFFFF, .inactiveSelection: 0x00FFFF29,
             ]
@@ -104,7 +107,11 @@ enum Theme {
     // Surfaces of the main window. In Liquid Glass the window's blurred backdrop shows through them.
     static let panelSurface = surface(.background, light: 0, dark: 0), barSurface = surface(.bar, light: 0, dark: 0)
     static let tabSurface = surface(.tab, light: 0x0000000F, dark: 0xFFFFFF0D)
-    static let selectedTabSurface = surface(.background, light: 0xFFFFFFB3, dark: 0xFFFFFF2E)
+    static let selectedTabSurface = NSColor(name: nil) { _ in preset.hasAccentTab ? current(.accent) : plainSelectedTab }
+    static let selectedTabText = NSColor(name: nil) { _ in preset.hasAccentTab ? .white : current(.text) }
+    /// The close button of the active tab.
+    static let selectedTabIcon = NSColor(name: nil) { _ in preset.hasAccentTab ? .white : current(.secondary) }
+    private static let plainSelectedTab = surface(.background, light: 0xFFFFFFB3, dark: 0xFFFFFF2E)
 
     private static func surface(_ slot: Slot, light: UInt32, dark: UInt32) -> NSColor {
         NSColor(name: nil) { _ in isGlass ? color(preset == .glassDark ? dark : light) : current(slot) }

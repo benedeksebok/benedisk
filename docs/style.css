@@ -38,7 +38,7 @@ nav .logo{padding-left:0;display:flex;align-items:center;gap:10px;font-weight:70
 .themes{position:relative;padding:0 var(--side) clamp(48px,6vw,80px)}
 .themes input{position:absolute;opacity:0;pointer-events:none}
 .dock{display:flex;align-items:center;gap:6px 20px;margin-bottom:20px}
-.tabs{display:grid;grid-template-columns:repeat(5,auto);gap:4px;padding:5px;border-radius:14px;background:var(--deep)}
+.tabs{flex:none;display:grid;grid-template-columns:repeat(5,auto);gap:4px;padding:5px;border-radius:14px;background:var(--deep)}
 .tabs label{padding:8px 18px;text-align:center;white-space:nowrap;border-radius:10px;font-weight:700;cursor:pointer}
 .tabs label:hover{background:var(--hover)}
 .notes{display:grid}
