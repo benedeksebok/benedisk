@@ -22,7 +22,8 @@ func draw(_ px: Int) -> Data {
         for i in 0..<5 {
             let y = 690 - CGFloat(i) * 98
             if i == selected {
-                NSColor(srgbRed: 0.18, green: 0.48, blue: 1, alpha: x < 500 ? 1 : 0.35).setFill()
+                (x < 500 ? NSColor(srgbRed: 1, green: 147 / 255, blue: 0, alpha: 1)  // #FF9300 in the active panel
+                         : NSColor(srgbRed: 0.18, green: 0.48, blue: 1, alpha: 0.35)).setFill()
                 box(x + 16, y - 20, 260, 80, 20).fill()
             }
             NSColor(srgbRed: 0.45, green: 0.75, blue: 1, alpha: 1).setFill()

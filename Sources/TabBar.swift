@@ -13,7 +13,7 @@ final class TabBar: ColorView {
     private var shownIndex = -1
 
     init() {
-        super.init(Theme.bar)
+        super.init(Theme.barSurface)
         stack.distribution = .fillEqually
         stack.spacing = 1
         Self.style(add, "plus", "New Tab (⌘T)", self, #selector(newTab))
@@ -79,7 +79,7 @@ private final class TabView: ColorView {
         self.isClosable = isClosable
         label = makeLabel(title, weight: isSelected ? .semibold : .regular, color: isSelected ? Theme.text : Theme.secondary)
         close = NSButton()
-        super.init(isSelected ? Theme.background : Theme.tab)
+        super.init(isSelected ? Theme.selectedTabSurface : Theme.tabSurface)
         layer?.masksToBounds = true
         label.alignment = .center
         label.lineBreakMode = .byTruncatingTail

@@ -7,7 +7,7 @@ final class MainWindowController: NSWindowController {
     private let right = PanelView(defaultsKey: "right")
     private let sidebar = PreviewSidebar()
     private let panels = NSSplitView()
-    private let outer = NSSplitView()
+    private let outer = OuterSplitView()
     private var active: PanelView
     private var other: PanelView { active === left ? right : left }
     private var isBusy = false
@@ -18,6 +18,9 @@ final class MainWindowController: NSWindowController {
     private var previewUpdate: DispatchWorkItem?
     private var quickLookItems: [URL] = []
     private weak var notice: NSView?
+    /// Blurs what is behind the window; visible only in the Liquid Glass themes.
+    private let backdrop = NSVisualEffectView()
+    private var functionButtons: [NSButton] = []
     private lazy var colorsWindow = ColorsWindow()
     private let openWith = OpenWithMenu()
     private lazy var favoritesWindow = FavoritesWindow()
@@ -37,6 +40,8 @@ final class MainWindowController: NSWindowController {
         window.isReleasedWhenClosed = false
         buildLayout()
         buildToolbar()
+        applyMaterials()
+        NotificationCenter.default.addObserver(self, selector: #selector(applyMaterials), name: Theme.changed, object: nil)
         window.center()
         window.setFrameAutosaveName("Main")
         if let frame: String = SavedState.value(SavedState.windowFrame) { window.setFrame(NSRectFromString(frame), display: false) }
@@ -109,16 +114,15 @@ final class MainWindowController: NSWindowController {
             ("F5 Copy", #selector(copyFiles)), ("F6 Move", #selector(moveFiles)),
             ("F7 New Folder", #selector(newFolder)), ("F8 Delete", #selector(deleteFiles)),
         ]
-        let bar = NSStackView(views: buttons.map { title, action in
+        functionButtons = buttons.map { title, action in
             let b = NSButton(title: title, target: self, action: action)
             let key = title.prefix(2)  // "F5" → also ⌘5
             b.toolTip = "\(title.dropFirst(3)) (\(key) or ⌘\(key.dropFirst()))"
-            b.bezelStyle = .rounded
-            b.bezelColor = Theme.button
             b.refusesFirstResponder = true
             b.setContentHuggingPriority(.init(1), for: .horizontal)
             return b
-        })
+        }
+        let bar = NSStackView(views: functionButtons)
         bar.distribution = .fillEqually
         bar.spacing = 6
         bar.setHuggingPriority(.required, for: .vertical)
@@ -134,11 +138,48 @@ final class MainWindowController: NSWindowController {
         stack.distribution = .fill
         stack.spacing = 0
         outer.setContentHuggingPriority(.init(1), for: .vertical)
-        let content = ColorView(Theme.bar)
+        let content = ColorView(Theme.barSurface)
         content.frame = window!.contentLayoutRect
-        content.fill(stack)
+        backdrop.material = .sidebar
+        backdrop.blendingMode = .behindWindow
+        content.fill(backdrop)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        content.addSubview(stack)
         for v in stack.arrangedSubviews { v.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true }
         window!.contentView = content
+        // In Liquid Glass the content view also reaches under the title bar, but the layout always starts below it.
+        let guide = window!.contentLayoutGuide as! NSLayoutGuide
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+            stack.topAnchor.constraint(equalTo: guide.topAnchor),
+            stack.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+        ])
+    }
+
+    /// Switches the main window between solid colors and Liquid Glass.
+    @objc private func applyMaterials() {
+        guard let window else { return }
+        let glass = Theme.isGlass
+        backdrop.isHidden = !glass
+        sidebar.backdrop.isHidden = !glass
+        outer.needsDisplay = true
+        if window.styleMask.contains(.fullSizeContentView) != glass {
+            let frame = window.frame
+            if glass { window.styleMask.insert(.fullSizeContentView) } else { window.styleMask.remove(.fullSizeContentView) }
+            window.setFrame(frame, display: true)
+        }
+        for button in functionButtons {
+            if #available(macOS 26.0, *), glass {
+                button.bezelStyle = .glass
+                button.borderShape = .capsule
+                button.bezelColor = nil
+            } else {
+                if #available(macOS 26.0, *) { button.borderShape = .automatic }
+                button.bezelStyle = .rounded
+                button.bezelColor = Theme.button
+            }
+        }
     }
 
     private func buildToolbar() {
@@ -211,12 +252,23 @@ final class MainWindowController: NSWindowController {
     private func showNotice(_ text: String) {
         guard let content = window?.contentView else { return }
         notice?.removeFromSuperview()  // so quick successive notices do not overlap
-        let box = ColorView(Theme.accent)
-        notice = box
-        box.layer?.cornerRadius = 10
         let label = makeLabel("✓ " + text, size: 14, weight: .semibold, color: Theme.selectedText)
         label.setContentCompressionResistancePriority(.required, for: .horizontal)
-        box.fill(label, insets: NSEdgeInsets(top: 12, left: 20, bottom: 12, right: 20))
+        let insets = NSEdgeInsets(top: 12, left: 20, bottom: 12, right: 20)
+        let box: NSView
+        if #available(macOS 26.0, *), Theme.isGlass {
+            let glass = NSGlassEffectView(), inner = NSView()
+            inner.fill(label, insets: insets)
+            glass.contentView = inner
+            glass.cornerRadius = 20
+            glass.tintColor = Theme.accent
+            box = glass
+        } else {
+            box = ColorView(Theme.accent)
+            box.layer?.cornerRadius = 10
+            box.fill(label, insets: insets)
+        }
+        notice = box
         box.translatesAutoresizingMaskIntoConstraints = false
         content.addSubview(box)
         NSLayoutConstraint.activate([
@@ -599,8 +651,9 @@ final class MainWindowController: NSWindowController {
         alert.messageText = items.count == 1 ? "Move “\(items[0].name)” to the Trash?" : "Move \(items.count) items to the Trash?"
         alert.informativeText = items.count == 1 ? "" : items.prefix(6).map(\.name).joined(separator: "\n") + (items.count > 6 ? "\n…" : "")
         alert.addButton(withTitle: "Move to Trash")
-        alert.addButton(withTitle: "Cancel").keyEquivalent = "\u{1b}"
-        alert.beginSheetModal(for: window) { [self] response in
+        let cancel = alert.addButton(withTitle: "Cancel")
+        cancel.keyEquivalent = "\u{1b}"
+        AlertKeyboard(alert, cancel: cancel).beginSheet(for: window) { [self] response in
             guard response == .alertFirstButtonReturn else { return }
             isBusy = true
             DispatchQueue.global(qos: .userInitiated).async {
@@ -702,14 +755,11 @@ final class MainWindowController: NSWindowController {
         field.cell?.isScrollable = true
         field.cell?.wraps = false
         alert.accessoryView = field
-        let confirm = alert.addButton(withTitle: button)
-        field.delegate = field
-        field.onEnter = { [weak confirm] in confirm?.performClick(nil) }
+        alert.addButton(withTitle: button)
         let cancel = alert.addButton(withTitle: "Cancel")
         cancel.keyEquivalent = "\u{1b}"
-        field.onEscape = { [weak cancel] in cancel?.performClick(nil) }
         alert.window.initialFirstResponder = field
-        alert.beginSheetModal(for: window) { response in
+        AlertKeyboard(alert, cancel: cancel, field: field).beginSheet(for: window) { response in
             let text = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
             alert.window.orderOut(nil)
             // On the next run loop pass, so an error message can open as a new sheet.
@@ -873,16 +923,8 @@ extension MainWindowController: NSToolbarDelegate {
     }
 }
 
-/// Text field in which Enter presses the dialog's default button and Esc presses Cancel.
-private final class PromptField: NSTextField, NSTextFieldDelegate {
-    var onEnter: () -> Void = {}
-    var onEscape: () -> Void = {}
-    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
-        switch selector {
-        case #selector(NSResponder.insertNewline(_:)): onEnter()
-        case #selector(NSResponder.cancelOperation(_:)): onEscape()
-        default: return false
-        }
-        return true
-    }
+/// Separates the file panels from the preview sidebar. In the Liquid Glass themes the sidebar has rounded corners,
+/// which a straight divider line would cut across, so it is not drawn there.
+private final class OuterSplitView: NSSplitView {
+    override var dividerColor: NSColor { Theme.isGlass ? .clear : super.dividerColor }
 }

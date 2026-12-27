@@ -7,9 +7,11 @@ import UniformTypeIdentifiers
 
 /// Sidebar with a preview and details of the selected file, modeled on Finder's column view.
 final class PreviewSidebar: ColorView {
+    /// More see-through than the rest of the window; visible only in the Liquid Glass themes.
+    let backdrop = NSVisualEffectView()
     private let imageView = NSImageView()
     private let nameLabel = makeLabel(size: 15, weight: .semibold, color: Theme.text)
-    private let kindLabel = makeLabel(size: 12)
+    private let kindLabel = makeLabel(size: 12, color: Theme.sidebarSecondary)
     private let infoTitle = makeLabel("Information", size: 13, weight: .semibold, color: Theme.text)
     private let rows = NSStackView()
     private let sizeButton = NSButton(title: "Calculate Size", target: nil, action: nil)
@@ -18,7 +20,11 @@ final class PreviewSidebar: ColorView {
     private var current: [FileItem] = []
 
     init() {
-        super.init(Theme.bar)
+        super.init(Theme.barSurface)
+        backdrop.material = .popover
+        backdrop.blendingMode = .behindWindow
+        backdrop.maskImage = Self.roundedLeftCorners(radius: 14)
+        fill(backdrop)
 
         imageView.imageScaling = .scaleProportionallyDown
         imageView.setContentCompressionResistancePriority(.init(1), for: .horizontal)
@@ -57,6 +63,19 @@ final class PreviewSidebar: ColorView {
         ])
     }
     required init?(coder: NSCoder) { fatalError() }
+
+    /// Stretchable mask: the corners next to the file panels are rounded, the ones at the window's edge stay square.
+    private static func roundedLeftCorners(radius r: CGFloat) -> NSImage {
+        let image = NSImage(size: NSSize(width: r + 1, height: 2 * r + 1), flipped: false) { rect in
+            NSColor.black.setFill()
+            // Wider than the image, so the right corners fall outside it.
+            NSBezierPath(roundedRect: NSRect(x: 0, y: 0, width: rect.width + 2 * r, height: rect.height), xRadius: r, yRadius: r).fill()
+            return true
+        }
+        image.capInsets = NSEdgeInsets(top: r, left: r, bottom: r, right: 0)
+        image.resizingMode = .stretch
+        return image
+    }
 
     func show(_ items: [FileItem]) {
         current = items
@@ -139,7 +158,7 @@ final class PreviewSidebar: ColorView {
     private func setRows(_ values: [(String, String)]) {
         rows.arrangedSubviews.forEach { $0.removeFromSuperview() }
         for (i, (title, value)) in values.enumerated() {
-            let left = makeLabel(title), right = makeLabel(value, color: Theme.text)
+            let left = makeLabel(title, color: Theme.sidebarSecondary), right = makeLabel(value, color: Theme.text)
             left.setContentCompressionResistancePriority(.required, for: .horizontal)
             right.alignment = .right
             right.toolTip = value

@@ -9,6 +9,7 @@ final class ColorsWindow: NSWindow, NSWindowDelegate, NSTextFieldDelegate {
     ]
     private var wells: [Theme.Slot: NSColorWell] = [:]
     private var resets: [Theme.Slot: NSButton] = [:]
+    private var rows: [Theme.Slot: NSGridRow] = [:]
     private let themes = NSPopUpButton()
     private let hexField = NSTextField()
     private let resetAll = NSButton(title: "Restore Theme Defaults", target: nil, action: nil)
@@ -42,13 +43,14 @@ final class ColorsWindow: NSWindow, NSWindowDelegate, NSTextFieldDelegate {
                 resets[slot] = reset
                 let row = grid.addRow(with: [NSTextField(labelWithString: slot.title), well, reset])
                 row.yPlacement = .center
+                rows[slot] = row
             }
         }
         grid.column(at: 0).width = 230
 
         let themeLabel = NSTextField(labelWithString: "Theme:")
         themeLabel.font = .systemFont(ofSize: 13, weight: .semibold)
-        themes.addItems(withTitles: Theme.Preset.allCases.map(\.title))
+        themes.addItems(withTitles: Theme.Preset.available.map(\.title))
         themes.target = self
         themes.action = #selector(themeChanged)
         themes.setAccessibilityLabel("Theme")
@@ -63,9 +65,8 @@ final class ColorsWindow: NSWindow, NSWindowDelegate, NSTextFieldDelegate {
         let content = NSView()
         content.fill(stack, insets: NSEdgeInsets(top: 18, left: 22, bottom: 18, right: 22))
         contentView = content
-        setContentSize(content.fittingSize)
-        center()
         syncControls()
+        center()
         buildHexView()
     }
 
@@ -124,15 +125,25 @@ final class ColorsWindow: NSWindow, NSWindowDelegate, NSTextFieldDelegate {
 
     // It cannot be named `update`: NSWindow already has a method with that name.
     private func syncControls(except changing: NSColorWell? = nil) {
-        themes.selectItem(at: Theme.Preset.allCases.firstIndex(of: Theme.preset)!)
+        themes.selectItem(at: Theme.Preset.available.firstIndex(of: Theme.preset)!)
         for (slot, well) in wells where well !== changing { well.color = Theme.current(slot) }
         for (slot, reset) in resets { reset.isHidden = !Theme.isCustom(slot) }
         resetAll.isEnabled = Theme.hasCustom
+        for (slot, row) in rows { row.isHidden = slot.isMaterial }
+        resizeToFit()
+    }
+
+    /// Follows the number of visible rows; the top edge stays in place.
+    private func resizeToFit() {
+        guard let size = contentView?.fittingSize, size != contentLayoutRect.size else { return }
+        let top = frame.maxY
+        setContentSize(size)
+        setFrameTopLeftPoint(NSPoint(x: frame.minX, y: top))
     }
 
     @objc private func themeChanged() {
         wells.values.forEach { $0.deactivate() }
-        Theme.select(Theme.Preset.allCases[themes.indexOfSelectedItem])
+        Theme.select(Theme.Preset.available[themes.indexOfSelectedItem])
         syncControls()
     }
 

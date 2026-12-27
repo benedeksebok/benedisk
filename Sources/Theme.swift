@@ -30,19 +30,32 @@ enum Theme {
         /// The default color of the selected theme.
         var standard: NSColor { Theme.color(Theme.preset.colors[self]!) }
 
+        /// In Liquid Glass these surfaces are made of a system material, so they have no color to choose.
+        var isMaterial: Bool { Theme.isGlass && [.bar, .header, .tab, .button].contains(self) }
+
         /// Only these may be translucent; there would be nothing to show behind a translucent background.
         var allowsAlpha: Bool { self == .separator || self == .inactiveSelection }
     }
 
     /// Available themes. Colors in RRGGBBAA form.
     enum Preset: String, CaseIterable {
-        case dark, light, norton
+        case dark, light, norton, glassLight, glassDark
+
+        var isGlass: Bool { self == .glassLight || self == .glassDark }
+
+        /// Liquid Glass needs macOS 26; earlier systems do not offer it.
+        static let available: [Preset] = {
+            if #available(macOS 26.0, *) { return allCases }
+            return allCases.filter { !$0.isGlass }
+        }()
 
         var title: String {
             switch self {
             case .dark: return "Dark"
             case .light: return "Light"
             case .norton: return "Norton Commander"
+            case .glassLight: return "Liquid Glass Light"
+            case .glassDark: return "Liquid Glass Dark"
             }
         }
 
@@ -63,6 +76,17 @@ enum Theme {
                 .text: 0x00FFFFFF, .secondary: 0x6CCBDBFF, .warning: 0xFF7A70FF,
                 .accent: 0x008299FF, .selectedText: 0x00FFFFFF, .inactiveSelection: 0x00FFFF29,
             ]
+            // In Liquid Glass the solid bar, tab and button colors are for the windows other than the main one.
+            case .glassDark: return [
+                .background: 0x1B1C1FFF, .bar: 0x26272BFF, .header: 0x26272BFF, .tab: 0x303136FF, .button: 0x3A3B40FF, .separator: 0xFFFFFF1F,
+                .text: 0xE6E6E8FF, .secondary: 0xB4B6BCFF, .warning: 0xFF6961FF,
+                .accent: 0x2563D1FF, .selectedText: 0xFFFFFFFF, .inactiveSelection: 0xFFFFFF1F,
+            ]
+            case .glassLight: return [
+                .background: 0xFFFFFFFF, .bar: 0xF2F3F5FF, .header: 0xF2F3F5FF, .tab: 0xDFE2E6FF, .button: 0xFFFFFFFF, .separator: 0x00000024,
+                .text: 0x1C1C1EFF, .secondary: 0x4A4D52FF, .warning: 0xC62828FF,
+                .accent: 0x2563D1FF, .selectedText: 0xFFFFFFFF, .inactiveSelection: 0x0000001A,
+            ]
             }
         }
 
@@ -77,9 +101,37 @@ enum Theme {
 
     private static func dynamic(_ slot: Slot) -> NSColor { NSColor(name: nil) { _ in current(slot) } }
 
+    // Surfaces of the main window. In Liquid Glass the window's blurred backdrop shows through them.
+    static let panelSurface = surface(.background, light: 0, dark: 0), barSurface = surface(.bar, light: 0, dark: 0)
+    static let tabSurface = surface(.tab, light: 0x0000000F, dark: 0xFFFFFF0D)
+    static let selectedTabSurface = surface(.background, light: 0xFFFFFFB3, dark: 0xFFFFFF2E)
+
+    private static func surface(_ slot: Slot, light: UInt32, dark: UInt32) -> NSColor {
+        NSColor(name: nil) { _ in isGlass ? color(preset == .glassDark ? dark : light) : current(slot) }
+    }
+
+    /// Secondary text of the preview sidebar. The default would be too faint on its very see-through glass.
+    static let sidebarSecondary = NSColor(name: nil) { _ in current(isGlass && !isCustom(.secondary) ? .text : .secondary) }
+
+    static var isGlass: Bool { preset.isGlass }
+
+    /// Sent after every change of theme or color.
+    static let changed = Notification.Name("ThemeChanged")
+
     // MARK: - Custom colors
 
-    private(set) static var preset = UserDefaults.standard.string(forKey: "theme").flatMap(Preset.init) ?? .dark
+    private(set) static var preset = loadPreset()
+
+    private static func loadPreset() -> Preset {
+        let d = UserDefaults.standard
+        // The first version of Liquid Glass was a single theme that followed the system appearance.
+        if d.string(forKey: "theme") == "glass" {
+            d.set((d.string(forKey: "AppleInterfaceStyle") == "Dark" ? Preset.glassDark : .glassLight).rawValue, forKey: "theme")
+        }
+        guard let saved = d.string(forKey: "theme").flatMap(Preset.init), Preset.available.contains(saved) else { return .dark }
+        return saved
+    }
+
     private static var custom: [Slot: NSColor] = load()
 
     private static func load() -> [Slot: NSColor] {
@@ -141,10 +193,11 @@ enum Theme {
     }
 
     /// Parts drawn by the system (column headers, menus, path) use the light style on a light background and the dark style on a dark one.
+    /// In Liquid Glass the theme decides, because the system material and the text on it must match.
     static func applyAppearance() {
         let c = current(.background)
         let luminance = 0.299 * c.redComponent + 0.587 * c.greenComponent + 0.114 * c.blueComponent
-        let name: NSAppearance.Name = luminance > 0.5 ? .aqua : .darkAqua
+        let name: NSAppearance.Name = (isGlass ? preset == .glassLight : luminance > 0.5) ? .aqua : .darkAqua
         if NSApp.appearance?.name != name { NSApp.appearance = NSAppearance(named: name) }
     }
 
@@ -159,6 +212,7 @@ enum Theme {
             window.backgroundColor = color
             if let root = window.contentView?.superview ?? window.contentView { redraw(root) }
         }
+        NotificationCenter.default.post(name: changed, object: nil)
     }
 }
 

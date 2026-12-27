@@ -31,18 +31,22 @@
 </div>
 
 <main>
-<section class="themes dots" aria-label="The BeneDisk window in three themes">
+<section class="themes dots" aria-label="The BeneDisk window in five themes">
   <input type="radio" name="theme" id="dark" checked>
   <input type="radio" name="theme" id="light">
   <input type="radio" name="theme" id="norton">
+  <input type="radio" name="theme" id="glass-light">
+  <input type="radio" name="theme" id="glass-dark">
   <div class="dock">
-    <div class="tabs"><label for="dark">Dark</label><label for="light">Light</label><label for="norton">Norton</label></div>
-    <div class="notes"><p class="dark">The default theme, easy on the eyes.</p><p class="light">For bright rooms and daytime work.</p><p class="norton">Blue panels, as in Norton Commander.</p></div>
+    <div class="tabs"><label for="dark">Dark</label><label for="light">Light</label><label for="norton">Norton</label><label for="glass-light">Liquid Glass Light</label><label for="glass-dark">Liquid Glass Dark</label></div>
+    <div class="notes"><p class="dark">The default theme, easy on the eyes.</p><p class="light">For bright rooms and daytime work.</p><p class="norton">Blue panels, as in Norton Commander.</p><p class="glass-light">Bright glass that lets your desktop shine through (macOS 26+).</p><p class="glass-dark">The same glass, in dark (macOS 26+).</p></div>
   </div>
   <div class="stage">
     <img class="dark" src="images/dark.webp" alt="BeneDisk in the dark theme: a photo folder on the left, a backup drive on the right, and a preview of the selected photo" width="2640" height="1560" fetchpriority="high">
     <img class="light" src="images/light.webp" alt="The same window in the light theme" width="2640" height="1560">
     <img class="norton" src="images/norton.webp" alt="The same window in the Norton Commander theme, with cyan text on blue" width="2640" height="1560">
+    <img class="glass-light" src="images/glass-light.webp" alt="The same window in the Liquid Glass Light theme: the colors of the desktop show softly through the bars and the preview sidebar" width="2640" height="1560">
+    <img class="glass-dark" src="images/glass-dark.webp" alt="The same window in the Liquid Glass Dark theme, with dark see-through bars and preview sidebar" width="2640" height="1560">
   </div>
 </section>
 
@@ -86,7 +90,7 @@
       <div><dt>Locations</dt><dd>Drives, iCloud Drive, Dropbox, Google Drive and your favorite folders in one menu.</dd></div>
       <div><dt>Drag and drop</dt><dd>Between the panels and Finder. It copies by default, and moves while you hold ⌘.</dd></div>
       <div><dt>Save state</dt><dd>⌘S records the window, folders, tabs and sorting. BeneDisk opens that way from then on.</dd></div>
-      <div><dt>Colors</dt><dd>Start from a theme and change any of its twelve colors. Each theme remembers its own changes.</dd></div>
+      <div><dt>Colors</dt><dd>Start from a theme and change its colors. Each theme remembers its own changes.</dd></div>
     </dl>
     <a class="colors" href="images/colors.webp"><img src="images/colors.webp" alt="Colors window: the theme menu and a color well for each part of the window" width="730" height="1248" loading="lazy"></a>
   </div>
@@ -119,7 +123,7 @@
 <section class="band dots" id="download">
   <h2>Download BeneDisk</h2>
   <div class="two files">
-    <div><h3>Mac</h3><p>Version 2.0, for Apple silicon and macOS 13 or later. Open the file and drag BeneDisk to Applications.</p><a class="btn" href="https://github.com/benedeksebok/benedisk/releases/download/app/BeneDisk.dmg">Download for Mac</a></div>
+    <div><h3>Mac</h3><p>Version 2.1, for Apple silicon and macOS 13 or later. Open the file and drag BeneDisk to Applications.</p><a class="btn" href="https://github.com/benedeksebok/benedisk/releases/download/app/BeneDisk.dmg">Download for Mac</a></div>
     <div><h3>First start</h3><p>Your Mac may warn you the first time, because the app isn’t signed with a developer certificate. Allow it under System Settings, Privacy &amp; Security. macOS also asks before BeneDisk opens your Desktop, Documents and Downloads folders.</p></div>
   </div>
 </section>

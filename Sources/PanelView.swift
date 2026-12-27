@@ -74,7 +74,7 @@ final class PanelView: ColorView {
         directory = tabs[tabIndex].directory
         sortKey = d.string(forKey: defaultsKey + ".sort").flatMap(SortKey.init) ?? .name
         ascending = d.object(forKey: defaultsKey + ".ascending") as? Bool ?? true
-        super.init(Theme.background)
+        super.init(Theme.panelSurface)
         buildLayout()
         load(directory)
     }
@@ -107,7 +107,7 @@ final class PanelView: ColorView {
         pathControl.target = self
         pathControl.action = #selector(pathClicked)
         pathControl.setContentCompressionResistancePriority(.init(1), for: .horizontal)
-        let pathBar = ColorView(Theme.bar)
+        let pathBar = ColorView(Theme.barSurface)
         pathBar.fill(pathControl, insets: NSEdgeInsets(top: 5, left: 8, bottom: 5, right: 8))
 
         pathBar.heightAnchor.constraint(equalToConstant: 28).isActive = true
@@ -130,7 +130,7 @@ final class PanelView: ColorView {
         message.isHidden = true
         message.translatesAutoresizingMaskIntoConstraints = false
 
-        let statusBar = ColorView(Theme.bar)
+        let statusBar = ColorView(Theme.barSurface)
         statusBar.fill(status, insets: NSEdgeInsets(top: 4, left: 10, bottom: 4, right: 10))
         activeLine.heightAnchor.constraint(equalToConstant: 2).isActive = true
 
@@ -194,7 +194,7 @@ final class PanelView: ColorView {
     }
 
     private func updateActiveLook() {
-        activeLine.color = isActive ? Theme.accent : Theme.bar
+        activeLine.color = isActive ? Theme.accent : Theme.barSurface
     }
 
     private func focus() { window?.makeFirstResponder(table) }
