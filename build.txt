@@ -12,3 +12,9 @@ open -a BeneDisk
 
 The disk image window (background picture, icon positions) is arranged by Finder during the build.
 The first time, macOS asks whether the terminal may control Finder: allow it.
+
+Source package for the GitHub repository (output: dist/BeneDisk-GitHub.zip):
+mkdir -p dist && rm -f dist/BeneDisk-GitHub.zip && zip -rqX dist/BeneDisk-GitHub.zip .gitignore LICENSE README.md build.txt build_app.sh run_tests.sh Sources Tests docs packaging -x "*.DS_Store"
+
+Unzip it and upload the contents. .gitignore is a hidden file: press Cmd+Shift+. in Finder to show it.
+A new file or folder in the project root must also be added to the zip line.

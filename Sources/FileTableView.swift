@@ -10,11 +10,34 @@ final class FileTableView: NSTableView {
     var onCut: () -> Void = {}
     var onCopy: () -> Void = {}
     var onPaste: () -> Void = {}
+    /// When the table gets the focus with nothing selected, the first row (“..”) is selected.
+    var selectsFirstRowOnFocus = false
+    private var focusedByClick = false
 
     override func becomeFirstResponder() -> Bool {
         let ok = super.becomeFirstResponder()
-        if ok { onActivate() }
+        if ok {
+            // A click changes the selection only after the focus, so that case is handled in mouseDown.
+            focusedByClick = isClickInside(NSApp.currentEvent)
+            if !focusedByClick { selectFirstRowIfNeeded() }
+            onActivate()
+        }
         return ok
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        super.mouseDown(with: event)
+        if focusedByClick { selectFirstRowIfNeeded() }
+        focusedByClick = false
+    }
+
+    private func isClickInside(_ event: NSEvent?) -> Bool {
+        guard let event, event.type == .leftMouseDown, event.window === window else { return false }
+        return visibleRect.contains(convert(event.locationInWindow, from: nil))
+    }
+
+    private func selectFirstRowIfNeeded() {
+        if selectsFirstRowOnFocus, selectedRowIndexes.isEmpty { select(0) }
     }
 
     override func keyDown(with event: NSEvent) {
@@ -41,10 +64,14 @@ final class FileTableView: NSTableView {
     }
 
     override func menu(for event: NSEvent) -> NSMenu? {
+        let hadFocus = window?.firstResponder === self
         window?.makeFirstResponder(self)
         let row = self.row(at: convert(event.locationInWindow, from: nil))
         // On empty space file operations have nothing to act on, but pasting still works there.
-        if row < 0 { deselectAll(nil) }
+        if row < 0 {
+            deselectAll(nil)
+            if !hadFocus { selectFirstRowIfNeeded() }
+        }
         else if !selectedRowIndexes.contains(row) { selectRowIndexes([row], byExtendingSelection: false) }
         return menu
     }

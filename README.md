@@ -4,7 +4,7 @@ A simple dual-pane file manager for macOS with a dark theme by default.
 
 [Download for macOS (BeneDisk.dmg)](https://github.com/benedeksebok/benedisk/releases)
 
-![The BeneDisk main window: two file panels, with a preview and details of the selected desert photo on the right](screenshots/BeneDisk%20screenshot.png)
+![The BeneDisk main window: two file panels, with a preview and details of the selected lake photo on the right](docs/images/copy.webp)
 
 ## Features
 

@@ -187,6 +187,7 @@ final class PanelView: ColorView {
         table.onSwitchPanel = { [weak self] in self.map { $0.delegate?.panelSwitch(from: $0) } }
         table.onSpace = { [weak self] in self.map { $0.delegate?.panelToggleQuickLook($0) } }
         table.onCopy = { [weak self] in self?.copyToPasteboard() }
+        table.selectsFirstRowOnFocus = true
         table.onCut = { [weak self] in self?.copyToPasteboard(cut: true) }
         NotificationCenter.default.addObserver(self, selector: #selector(clipboardChanged), name: FileClipboard.changed, object: nil)
         table.onPaste = { [weak self] in self?.pasteFromPasteboard() }
