@@ -34,7 +34,6 @@ only when you paste.
 ## Other apps
 
 Open With, Edit (F4) and the Terminal button open the selected files or folder in the app you choose.
-BeneDisk changes the default app for a file type only when you tick Set as default.
 
 ## Keyboard
 
