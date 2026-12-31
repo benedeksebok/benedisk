@@ -1,20 +1,34 @@
-Open the disk image from the command line:
+# Open the disk image from the command line:
 open "dist/BeneDisk.dmg"
 
-Build (output: dist/BeneDisk.dmg; the app itself is assembled in build/BeneDisk.app):
+# Build (output: dist/BeneDisk.dmg; the app itself is assembled in build/BeneDisk.app):
 ./build_app.sh
 
-Build and also install the app to the Applications folder:
+# Build and also install the app to the Applications folder:
 ./build_app.sh --install
 
-Open installed app from the command line:
+# Open installed app from the command line:
 open -a BeneDisk
 
 The disk image window (background picture, icon positions) is arranged by Finder during the build.
 The first time, macOS asks whether the terminal may control Finder: allow it.
 
-Source package for the GitHub repository (output: dist/BeneDisk-GitHub.zip):
+# Source package for the GitHub repository (output: dist/BeneDisk-GitHub.zip):
 mkdir -p dist && rm -f dist/BeneDisk-GitHub.zip && zip -rqX dist/BeneDisk-GitHub.zip .gitignore LICENSE README.md build.txt build_app.sh run_tests.sh Sources Tests docs packaging -x "*.DS_Store"
 
 Unzip it and upload the contents. .gitignore is a hidden file: press Cmd+Shift+. in Finder to show it.
 A new file or folder in the project root must also be added to the zip line.
+
+# Package for the App Store (output: dist/BeneDisk-AppStore.zip):
+mkdir -p dist && rm -f dist/BeneDisk-AppStore.zip && zip -rqX dist/BeneDisk-AppStore.zip build.txt AppStore/build.txt AppStore/Sources AppStore/build_appstore.sh AppStore/config.env AppStore/ProvisionProfile AppStore/packaging AppStore/APP_STORE_LISTING.md AppStore/screenshots/appstore -x "*.DS_Store" "*__pycache__*" "AppStore/packaging/make_appstore_screenshot.swift"
+
+It has everything the App Store build and submission need: source, signing settings, profile, store texts, screenshots.
+Do not publish it (e.g. on GitHub): config.env and the profile are in it.
+The signing certificates are not in it, they must be in the Keychain of the Mac.
+
+Build from the unzipped folder (or from here):
+cd AppStore
+./build_appstore.sh
+
+Output: AppStore/dist/BeneDisk.pkg, upload it with the Transporter app.
+Raise BUILD_NUMBER in AppStore/config.env before every further upload of the same version.
