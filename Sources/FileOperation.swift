@@ -3,11 +3,17 @@ import Foundation
 
 enum ConflictKind {
     case file      // a file (or package) with the same name: can be replaced
-    case folder    // both are folders: can be replaced or merged
+    case folder    // both are folders: the contents are merged
     case mismatch  // a file and a folder with the same name: can only be renamed or skipped
 }
 
-enum ConflictChoice { case replace, merge, keepBoth, skip, cancel }
+/// Overwriting a folder overwrites the files in it that have the same name; its other files are kept.
+/// Appending adds a file's contents to the end of the existing file. For a folder it adds the new files
+/// and asks about each one with the same name. “Skip” leaves out a whole folder; “skip all” goes into folders too,
+/// adds the files that are missing there and skips the existing ones.
+enum ConflictChoice: Equatable {
+    case overwrite, overwriteAll, overwriteAllOlder, skip, skipAll, rename(String), append, cancel
+}
 
 struct OperationError: LocalizedError {
     let message: String
@@ -26,8 +32,8 @@ final class FileOperation {
     private struct Cancelled: Error {}
 
     let kind: Kind
-    /// Called on a name conflict (on the worker thread). The Bool: also applies to other similar conflicts.
-    var resolve: (_ source: URL, _ target: URL, _ kind: ConflictKind) -> (ConflictChoice, Bool) = { _, _, _ in (.skip, false) }
+    /// Called on a name conflict (on the worker thread). After an “all” answer it is not called for the later ones.
+    var resolve: (_ source: URL, _ target: URL, _ kind: ConflictKind) -> ConflictChoice = { _, _, _ in .skip }
     /// The name of the file being copied, the bytes done and the total bytes.
     var progress: (String, Int64, Int64) -> Void = { _, _, _ in }
 
@@ -36,7 +42,9 @@ final class FileOperation {
 
     private let lock = NSLock()
     private var cancelRequested = false
-    private var remembered: [ConflictKind: ConflictChoice] = [:]
+    private var remembered: ConflictChoice?
+    private var skipsMismatches = false
+    private var countsProgress = true
     fileprivate var total: Int64 = 0
     fileprivate var done: Int64 = 0
     fileprivate var lastErrno: Int32 = 0
@@ -61,7 +69,8 @@ final class FileOperation {
 
     // MARK: - Processing one item
 
-    private func process(_ source: URL, into directory: URL) throws {
+    /// `rule`: what to do with conflicts inside a folder that is being overwritten.
+    private func process(_ source: URL, into directory: URL, rule: ConflictChoice? = nil) throws {
         if isCancelled { throw Cancelled() }
         guard let src = Self.info(source) else { throw OperationError(errno: errno) }
         let isFolder = Self.isFolder(src)
@@ -84,13 +93,19 @@ final class FileOperation {
                 if isFolder != Self.isFolder(dst) || sourcePackage != targetPackage { conflict = .mismatch }
                 else { conflict = isFolder && !sourcePackage ? .folder : .file }
 
-                switch ask(source, target, conflict) {
+                switch decide(source, target, conflict, rule) {
                 case .cancel: throw Cancelled()
-                case .skip: return
-                case .keepBoth: target = Self.uniqueURL(target)
-                case .merge where conflict == .folder:
-                    return try merge(source, into: target)
-                case .replace, .merge:
+                case .skipAll where conflict == .folder: return try merge(source, into: target, rule: .skipAll)
+                case .skip, .skipAll: return
+                case .rename(let name): target = directory.appendingPathComponent(name)
+                case .append where conflict == .folder: return try merge(source, into: target, rule: nil)
+                case .append: return try append(source, to: target)
+                case .overwrite where conflict == .folder, .overwriteAll where conflict == .folder:
+                    return try merge(source, into: target, rule: .overwriteAll)
+                case .overwriteAllOlder where conflict == .folder:
+                    return try merge(source, into: target, rule: .overwriteAllOlder)
+                case .overwriteAllOlder where !Self.isOlder(dst, than: src): return
+                case .overwrite, .overwriteAll, .overwriteAllOlder:
                     if conflict == .mismatch { return }
                     if Self.isInside(source, folder: dst) {
                         throw OperationError("“\(target.lastPathComponent)” cannot be replaced, because it contains the item being copied or moved.")
@@ -102,14 +117,22 @@ final class FileOperation {
         try transfer(source, to: target, replace: replace)
     }
 
-    private func ask(_ source: URL, _ target: URL, _ kind: ConflictKind) -> ConflictChoice {
-        if let choice = remembered[kind] { return choice }
-        let (choice, all) = resolve(source, target, kind)
-        if all { remembered[kind] = choice }
+    /// An earlier “all” answer, else the `rule` of the folder being overwritten, else asks.
+    private func decide(_ source: URL, _ target: URL, _ kind: ConflictKind, _ rule: ConflictChoice?) -> ConflictChoice {
+        let active = remembered ?? rule
+        // A file and a folder cannot overwrite each other, so there an “overwrite all” answer does not help.
+        if let active, kind != .mismatch || active == .skipAll { return active }
+        if kind == .mismatch, skipsMismatches { return .skip }
+        let choice = resolve(source, target, kind)
+        switch choice {
+        case .skipAll where active != nil: skipsMismatches = true  // the other files are still overwritten
+        case .overwriteAll, .overwriteAllOlder, .skipAll: remembered = choice
+        default: break
+        }
         return choice
     }
 
-    private func merge(_ source: URL, into target: URL) throws {
+    private func merge(_ source: URL, into target: URL, rule: ConflictChoice?) throws {
         for name in try FileManager.default.contentsOfDirectory(atPath: source.path).sorted() {
             let child = source.appendingPathComponent(name)
             // Finder's view settings are not worth asking about.
@@ -117,7 +140,7 @@ final class FileOperation {
                 if kind == .move { unlink(child.path) }
                 continue
             }
-            do { try process(child, into: target) }
+            do { try process(child, into: target, rule: rule) }
             catch let e as Cancelled { throw e }
             catch { failures.append(Failure(url: child, message: error.localizedDescription)) }
         }
@@ -146,6 +169,43 @@ final class FileOperation {
         }
     }
 
+    /// Both must be regular files, not folders, packages or links.
+    static func canAppend(_ source: URL, to target: URL) -> Bool {
+        [source, target].allSatisfy { info($0).map { $0.st_mode & S_IFMT == S_IFREG } ?? false }
+    }
+
+    /// Adds the contents of `source` to the end of `target`. Works on a copy, so a cancel or an error leaves `target` as it was.
+    private func append(_ source: URL, to target: URL) throws {
+        guard Self.canAppend(source, to: target) else { throw OperationError("Only a file can be appended to a file.") }
+        // Overwriting a locked file fails too, and a locked temporary copy could not be written or deleted.
+        if let s = Self.info(target), s.st_flags & UInt32(UF_IMMUTABLE | UF_APPEND) != 0 { throw OperationError(errno: EPERM) }
+        progress(source.lastPathComponent, done, total)
+        let temp = target.deletingLastPathComponent().appendingPathComponent(".benedisk-\(UUID().uuidString).part")
+        do {
+            countsProgress = false  // only the appended bytes are in the total
+            defer { countsProgress = true }
+            try copy(target, to: temp)
+            let input = try FileHandle(forReadingFrom: source), output = try FileHandle(forWritingTo: temp)
+            defer { try? input.close(); try? output.close() }
+            try output.seekToEnd()
+            while let data = try autoreleasepool(invoking: { try input.read(upToCount: 4 << 20) }), !data.isEmpty {
+                if isCancelled { throw Cancelled() }
+                try output.write(contentsOf: data)
+                done += Int64(data.count)
+                progress(source.lastPathComponent, done, total)
+            }
+            try output.close()
+            try Self.install(temp, as: target, replace: true)
+        } catch {
+            try? FileManager.default.removeItem(at: temp)
+            throw error
+        }
+        if kind == .move {
+            do { try FileManager.default.removeItem(at: source) }
+            catch { throw OperationError("The contents were appended, but the original could not be deleted: \(error.localizedDescription)") }
+        }
+    }
+
     private func copy(_ source: URL, to temp: URL) throws {
         let state = copyfile_state_alloc()
         defer { copyfile_state_free(state) }
@@ -156,6 +216,7 @@ final class FileOperation {
                 op.lastErrno = errno
                 return COPYFILE_QUIT
             }
+            guard op.countsProgress else { return COPYFILE_CONTINUE }
             let url = src.map { URL(fileURLWithPath: String(cString: $0)) }
             if what == COPYFILE_COPY_DATA, stage == COPYFILE_PROGRESS {
                 var copied: off_t = 0
@@ -221,6 +282,9 @@ final class FileOperation {
     }
 
     private static func isFolder(_ s: stat) -> Bool { s.st_mode & S_IFMT == S_IFDIR }
+    private static func isOlder(_ a: stat, than b: stat) -> Bool {
+        (a.st_mtimespec.tv_sec, a.st_mtimespec.tv_nsec) < (b.st_mtimespec.tv_sec, b.st_mtimespec.tv_nsec)
+    }
     private static func isPackage(_ url: URL) -> Bool {
         (try? url.resourceValues(forKeys: [.isPackageKey]))?.isPackage ?? false
     }

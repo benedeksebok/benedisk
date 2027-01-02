@@ -21,10 +21,87 @@ func leftovers(_ url: URL) -> Bool {
 }
 func run(_ kind: FileOperation.Kind, _ src: [URL], _ dst: URL, _ choice: ConflictChoice = .skip) -> FileOperation {
     let op = FileOperation(kind)
-    // Merge is offered only for folders; the files inside are then replaced.
-    op.resolve = { _, _, kind in (choice == .merge && kind != .folder ? .replace : choice, false) }
+    op.resolve = { _, _, _ in choice }
     op.run(src, into: dst)
     return op
+}
+
+/// The answers of the conflict panel, one by one. `answers` is used in order; `asked` tells how many questions came.
+func conflicts(_ a: URL, _ b: URL) {
+    func ask(_ kind: FileOperation.Kind, _ src: [URL], _ answers: [ConflictChoice]) -> (op: FileOperation, asked: Int) {
+        let op = FileOperation(kind)
+        var asked = 0
+        op.resolve = { _, _, _ in asked += 1; return asked <= answers.count ? answers[asked - 1] : .cancel }
+        op.run(src, into: b)
+        return (op, asked)
+    }
+    func date(_ url: URL, _ seconds: TimeInterval) {
+        try! fm.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1_700_000_000 + seconds)], ofItemAtPath: url.path)
+    }
+    let names = ["p1.txt", "p2.txt", "p3.txt", "pm"]
+    let src = names.map { a.appendingPathComponent($0) }, dst = names.map { b.appendingPathComponent($0) }
+    func reset() {
+        for i in 0..<3 { write("új\(i)", src[i]); write("régi\(i)", dst[i]) }
+        write("új", src[3].appendingPathComponent("k.txt")); write("régi", dst[3].appendingPathComponent("k.txt"))
+        write("csak itt", dst[3].appendingPathComponent("c.txt"))
+    }
+    func now() -> [String?] { dst[0..<3].map(read) + [read(dst[3].appendingPathComponent("k.txt")), read(dst[3].appendingPathComponent("c.txt"))] }
+
+    reset()
+    var r = ask(.copy, src, [.skip, .overwriteAll])
+    check(r.asked == 2 && now() == ["régi0", "új1", "új2", "új", "csak itt"], "overwrite all: one answer for files and folders")
+    reset()
+    r = ask(.copy, src, [.overwrite, .skipAll])
+    check(r.asked == 2 && now() == ["új0", "régi1", "régi2", "régi", "csak itt"], "skip all: one answer for files and folders")
+    reset()
+    let inside = src[3].appendingPathComponent("mely/uj.txt"), deep = dst[3].appendingPathComponent("mely/regi.txt")
+    write("új", inside); write("új", src[3].appendingPathComponent("mely/regi.txt")); write("régi", deep)
+    r = ask(.copy, [src[3], src[0]], [.skipAll])
+    check(r.asked == 1 && now()[3] == "régi" && now()[0] == "régi0" && read(deep) == "régi" && read(dst[3].appendingPathComponent("mely/uj.txt")) == "új", "skip all in folders: existing files are skipped, new ones are added")
+    try! fm.removeItem(at: dst[3].appendingPathComponent("mely/uj.txt"))
+    r = ask(.move, [src[3]], [.skipAll])
+    check(r.op.failures.isEmpty && read(src[3].appendingPathComponent("k.txt")) == "új" && !fm.fileExists(atPath: inside.path) && read(deep) == "régi", "move with skip all: skipped files stay in the source")
+    try! fm.removeItem(at: dst[3].appendingPathComponent("mely/uj.txt"))
+    write("új", inside)
+    r = ask(.copy, [src[3]], [.skip])
+    check(r.asked == 1 && !fm.fileExists(atPath: dst[3].appendingPathComponent("mely/uj.txt").path), "skip leaves out the whole folder")
+    try! fm.removeItem(at: src[3].appendingPathComponent("mely"))
+    reset()
+    date(dst[0], 0); date(src[0], 100); date(dst[1], 100); date(src[1], 0); date(dst[2], 0); date(src[2], 0)
+    date(dst[3].appendingPathComponent("k.txt"), 0); date(src[3].appendingPathComponent("k.txt"), 100)
+    r = ask(.copy, src, [.overwriteAllOlder])
+    check(r.asked == 1 && now() == ["új0", "régi1", "régi2", "új", "csak itt"], "overwrite all older: newer and same-age files are kept")
+    reset()
+    r = ask(.copy, [src[3], src[0]], [.overwrite, .skip])
+    check(r.asked == 2 && now()[3] == "új" && now()[0] == "régi0", "overwriting one folder applies only to that folder")
+    reset()
+    r = ask(.copy, [src[3]], [.append, .skip])
+    check(r.asked == 2 && now()[3] == "régi", "append a folder: asks about the files in it")
+    reset()
+    r = ask(.copy, [src[0]], [.append])
+    check(r.op.failures.isEmpty && now()[0] == "régi0új0" && read(src[0]) == "új0", "append a file")
+    r = ask(.move, [src[1]], [.append])
+    check(r.op.failures.isEmpty && now()[1] == "régi1új1" && !fm.fileExists(atPath: src[1].path), "move with append: source is gone")
+    reset()
+    r = ask(.copy, [src[3]], [.rename("pm uj")])
+    check(read(b.appendingPathComponent("pm uj/k.txt")) == "új" && now()[3] == "régi", "rename a folder")
+    r = ask(.copy, [src[0]], [.rename("p2.txt")])
+    check(r.op.failures.count == 1 && now()[1] == "régi1", "renaming to a taken name overwrites nothing")
+
+    // A file against a folder: always asked, and "skip all" there does not stop the overwriting of the others.
+    let mixed = ["q1", "q2"].map { a.appendingPathComponent($0) }
+    for m in mixed { write("fájl", m); write("x", b.appendingPathComponent(m.lastPathComponent + "/x.txt")) }
+    reset()
+    r = ask(.copy, [src[0], mixed[0], mixed[1], src[1]], [.overwriteAll, .skipAll])
+    check(r.asked == 2 && now()[0] == "új0" && now()[1] == "új1" && read(b.appendingPathComponent("q1/x.txt")) == "x", "overwrite all with a file against a folder")
+
+    let long = a.appendingPathComponent("hosszu.bin"), longTarget = b.appendingPathComponent("hosszu.bin")
+    fm.createFile(atPath: long.path, contents: Data(count: 30_000_000)); write("eleje", longTarget)
+    let op = FileOperation(.move)
+    op.resolve = { _, _, _ in .append }
+    op.progress = { _, _, _ in op.cancel() }
+    op.run([long], into: b)
+    check(op.wasCancelled && read(longTarget) == "eleje" && fm.fileExists(atPath: long.path), "cancelled append changes nothing")
 }
 
 func suite(_ label: String, _ targetRoot: URL) {
@@ -49,35 +126,39 @@ func suite(_ label: String, _ targetRoot: URL) {
     write("új", file)
     _ = run(.copy, [file], b, .skip)
     check(read(b.appendingPathComponent("árvíztűrő.txt")) == "egy", "skip: destination unchanged")
-    _ = run(.copy, [file], b, .keepBoth)
-    check(read(b.appendingPathComponent("árvíztűrő 2.txt")) == "új", "keep both")
-    _ = run(.copy, [file], b, .replace)
+    _ = run(.copy, [file], b, .rename("árvíztűrő 2.txt"))
+    check(read(b.appendingPathComponent("árvíztűrő 2.txt")) == "új", "rename")
+    _ = run(.copy, [file], b, .overwrite)
     check(read(b.appendingPathComponent("árvíztűrő.txt")) == "új", "replace")
 
     write("csak a célban", b.appendingPathComponent("mappa/cel.txt")); write("y2", dir.appendingPathComponent("y.txt"))
-    _ = run(.copy, [dir], b, .merge)
+    _ = run(.copy, [dir], b, .overwrite)
     check(read(b.appendingPathComponent("mappa/cel.txt")) == "csak a célban" && read(b.appendingPathComponent("mappa/y.txt")) == "y2", "merging folders deletes nothing")
 
     let old = b.appendingPathComponent("csere"), new = a.appendingPathComponent("csere")
     write("régi", old.appendingPathComponent("regi.txt")); write("közös régi", old.appendingPathComponent("kozos.txt"))
     write("közös új", new.appendingPathComponent("kozos.txt")); write("új", new.appendingPathComponent("al/uj.txt"))
-    op = run(.copy, [new], b, .replace)
-    check(op.failures.isEmpty && !fm.fileExists(atPath: old.appendingPathComponent("regi.txt").path)
-          && read(old.appendingPathComponent("kozos.txt")) == "közös új" && read(old.appendingPathComponent("al/uj.txt")) == "új", "replace a folder")
-    check(read(new.appendingPathComponent("kozos.txt")) == "közös új", "replacing a folder by copy keeps the source")
+    op = run(.copy, [new], b, .overwrite)
+    check(op.failures.isEmpty && read(old.appendingPathComponent("regi.txt")) == "régi"
+          && read(old.appendingPathComponent("kozos.txt")) == "közös új" && read(old.appendingPathComponent("al/uj.txt")) == "új", "overwrite a folder: its other files are kept")
+    check(read(new.appendingPathComponent("kozos.txt")) == "közös új", "overwriting a folder by copy keeps the source")
     write("megint régi", old.appendingPathComponent("regi.txt"))
-    op = run(.move, [new], b, .replace)
-    check(op.failures.isEmpty && !fm.fileExists(atPath: new.path) && !fm.fileExists(atPath: old.appendingPathComponent("regi.txt").path)
-          && read(old.appendingPathComponent("al/uj.txt")) == "új", "move a folder with replace")
+    op = run(.move, [new], b, .overwrite)
+    check(op.failures.isEmpty && !fm.fileExists(atPath: new.path) && read(old.appendingPathComponent("regi.txt")) == "megint régi"
+          && read(old.appendingPathComponent("al/uj.txt")) == "új", "move a folder with overwrite")
 
     let outer = a.appendingPathComponent("kulso"), inner = outer.appendingPathComponent("kulso")
     write("bent", inner.appendingPathComponent("f.txt"))
-    op = run(.move, [inner], a, .replace)
-    check(op.failures.count == 1 && read(inner.appendingPathComponent("f.txt")) == "bent", "a folder is not replaced by an item inside it")
+    op = run(.move, [inner], a, .overwrite)
+    check(op.failures.isEmpty && read(outer.appendingPathComponent("f.txt")) == "bent" && !fm.fileExists(atPath: inner.path), "a folder moved over its own parent is merged into it")
+    let app = a.appendingPathComponent("Csomag.app"), innerApp = app.appendingPathComponent("Csomag.app")
+    write("bent", innerApp.appendingPathComponent("f.txt"))
+    op = run(.move, [innerApp], a, .overwrite)
+    check(op.failures.count == 1 && read(innerApp.appendingPathComponent("f.txt")) == "bent", "a package is not replaced by an item inside it")
 
     let clash = b.appendingPathComponent("vegyes"); try! fm.createDirectory(at: clash, withIntermediateDirectories: true)
     let clashFile = a.appendingPathComponent("vegyes"); write("f", clashFile)
-    _ = run(.copy, [clashFile], b, .replace)
+    _ = run(.copy, [clashFile], b, .overwrite)
     var isDir: ObjCBool = false
     check(fm.fileExists(atPath: clash.path, isDirectory: &isDir) && isDir.boolValue, "a file does not replace a folder")
 
@@ -88,10 +169,12 @@ func suite(_ label: String, _ targetRoot: URL) {
 
     op = run(.move, [file], b, .skip)
     check(read(file) == "új", "skipped move: source is kept")
-    op = run(.move, [file], b, .replace)
-    check(read(b.appendingPathComponent("árvíztűrő.txt")) == "új" && !fm.fileExists(atPath: file.path), "move with replace")
-    op = run(.move, [dir], b, .merge)
-    check(op.failures.isEmpty && !fm.fileExists(atPath: dir.path), "move a folder with merge")
+    op = run(.move, [file], b, .overwrite)
+    check(read(b.appendingPathComponent("árvíztűrő.txt")) == "új" && !fm.fileExists(atPath: file.path), "move with overwrite")
+    op = run(.move, [dir], b, .overwrite)
+    check(op.failures.isEmpty && !fm.fileExists(atPath: dir.path), "move a folder with overwrite: source is gone")
+
+    conflicts(a, b)
 
     let big = a.appendingPathComponent("nagy.bin")
     fm.createFile(atPath: big.path, contents: Data(count: 80_000_000))

@@ -388,9 +388,15 @@ final class MainWindowController: NSWindowController {
         jobs.append(job)
         job.onBackground = { [weak self, unowned job] in self?.sendToBackground(job) }
         job.onForeground = { [weak self, unowned job] in self?.bringToForeground(job) }
-        // Do not flash the sheet for quick operations.
+        showSheetSoon(job)
+    }
+
+    /// Opens the progress sheet a little later, so it does not flash for quick operations.
+    private func showSheetSoon(_ job: FileJob) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
-            guard let self, let window = self.window, self.jobs.contains(job), !job.isBackground else { return }
+            guard let self, let window = self.window, self.jobs.contains(job), !job.isBackground, job.sheet.sheetParent == nil else { return }
+            // Never under an open question (e.g. a name conflict).
+            if NSApp.modalWindow != nil { return self.showSheetSoon(job) }
             // If another sheet (e.g. an error message) opened meanwhile, the operation continues in the background.
             if window.attachedSheet != nil { self.sendToBackground(job) } else { window.beginSheet(job.sheet) }
         }
@@ -444,15 +450,20 @@ final class MainWindowController: NSWindowController {
     }
 
     /// Call on the worker thread. A background operation's question waits for an open sheet to close, so it does not interrupt typing.
-    private func resolveConflict(_ job: FileJob, _ source: URL, _ target: URL, _ kind: ConflictKind) -> (ConflictChoice, Bool) {
+    private func resolveConflict(_ job: FileJob, _ source: URL, _ target: URL, _ kind: ConflictKind) -> ConflictChoice {
         while true {
-            let answer: (ConflictChoice, Bool)? = DispatchQueue.main.sync {
-                if job.isCancelled { return (.cancel, false) }
+            let answer: ConflictChoice? = ConflictPanel.onMainThread { [self] in
+                if job.isCancelled { return .cancel }
                 if NSApp.modalWindow != nil || job.isBackground && window?.attachedSheet != nil {
                     job.show("Name conflict – waiting for an answer")
                     return nil
                 }
-                return Self.askConflict(source, target, kind)
+                // Nothing is being copied until the answer, so the progress sheet is hidden meanwhile.
+                if job.sheet.sheetParent != nil {
+                    window?.endSheet(job.sheet)
+                    showSheetSoon(job)
+                }
+                return ConflictPanel.ask(source, target, kind, over: window)
             }
             if let answer { return answer }
             Thread.sleep(forTimeInterval: 0.2)
@@ -555,38 +566,6 @@ final class MainWindowController: NSWindowController {
                 }
             }
         }
-    }
-
-    private static func askConflict(_ source: URL, _ target: URL, _ kind: ConflictKind) -> (ConflictChoice, Bool) {
-        let alert = NSAlert()
-        func describe(_ url: URL) -> String {
-            let i = FileItem(url: url)
-            return [i.size.map(Format.size), i.modified.map(Format.listDate)].compactMap { $0 }.joined(separator: ", ")
-        }
-        alert.messageText = "“\(target.lastPathComponent)” already exists in the destination folder"
-        var choices: [(String, ConflictChoice)] = [("Keep Both", .keepBoth), ("Skip", .skip), ("Cancel", .cancel)]
-        switch kind {
-        case .file:
-            alert.informativeText = "New: \(describe(source))\nExisting: \(describe(target))\n\nReplacing cannot be undone."
-            choices.insert(("Replace", .replace), at: 0)
-        case .folder:
-            alert.informativeText = "Replacing deletes the existing folder and everything in it; this cannot be undone.\n\nMerging keeps the files already in the destination folder; you will be asked about each file with the same name."
-            choices.insert(contentsOf: [("Replace", .replace), ("Merge", .merge)], at: 0)
-        case .mismatch:
-            alert.informativeText = "One is a file and the other is a folder, so it cannot be replaced."
-        }
-        for (title, _) in choices { alert.addButton(withTitle: title) }
-        alert.buttons.last?.keyEquivalent = "\u{1b}"
-        if kind != .mismatch {  // an accidental Enter must not replace
-            alert.buttons[0].keyEquivalent = ""
-            alert.buttons[0].hasDestructiveAction = true
-            alert.buttons[1].keyEquivalent = "\r"
-        }
-        alert.showsSuppressionButton = true
-        alert.suppressionButton?.title = "Apply to all similar conflicts"
-        let index = AlertKeyboard(alert, cancel: alert.buttons.last).runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
-        let choice = choices.indices.contains(index) ? choices[index].1 : .cancel
-        return (choice, alert.suppressionButton?.state == .on)
     }
 
     @objc func newFolder() {
@@ -776,6 +755,10 @@ final class MainWindowController: NSWindowController {
     }
 
     func showError(_ title: String, _ text: String) {
+        // The error of a background operation waits until an open question is answered.
+        if NSApp.modalWindow != nil {
+            return DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.showError(title, text) }
+        }
         guard let window else { return }
         let alert = NSAlert()
         alert.alertStyle = .warning

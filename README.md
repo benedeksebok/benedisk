@@ -11,7 +11,7 @@ A simple dual-pane file manager for macOS with a dark theme by default.
 - **Two panels** sortable by name, size and date; folders always come first.
 - **Preview sidebar:** the selected file's image, type, size and dates; dimensions and resolution for images, duration for video and audio, page count for PDFs.
 - **Space:** macOS Quick Look. While it is open, the up and down arrows step through the list.
-- **Copy and move** with a progress bar, a Stop button and a prompt on name conflicts. The **Background** button (Enter) moves the operation to the bottom of the window, so you can keep using the app and even start another operation. Delete moves items to the Trash; where there is no Trash (for example on a network share), it deletes permanently after a separate confirmation.
+- **Copy and move** with a progress bar, a Stop button and one clear question on name conflicts, for files and folders alike: overwrite, overwrite all, overwrite all older, skip, skip all, rename or append. Overwriting a folder keeps its other files. The **Background** button (Enter) moves the operation to the bottom of the window, so you can keep using the app and even start another operation. Delete moves items to the Trash; where there is no Trash (for example on a network share), it deletes permanently after a separate confirmation.
 - **Drag and drop** between the panels and Finder: copies by default, hold ⌘ to move.
 - **Tabs** in both panels, up to 6 per panel. The app remembers them after a restart.
 - **File search** including subfolders, with a result list that narrows as you type. Accents and case are ignored. With several words, each must appear in the name; `*` and `?` are wildcards, for example `*.pdf`.
